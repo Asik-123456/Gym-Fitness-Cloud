@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111411">
+  <title>Fitness — спортивный центр</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/script.js" defer></script>
+</head>
+<body>
+  <header class="site-header" id="top">
+    <div class="shell header-inner">
+      <a class="brand" href="#top" aria-label="Fitness, главная">
+        <span class="brand-mark" aria-hidden="true">F</span><span>FITNESS<span class="brand-dot">.</span></span>
+      </a>
+      <nav aria-label="Основная навигация">
+        <a href="#top">Главная</a>
+        <a href="#catalog">Тренировки</a>
+      </nav>
+      <a class="header-link" href="/info">О центре <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span></span> Спортивный центр</p>
+        <h1 id="hero-title">Тренируйся<br><em>в своём ритме.</em></h1>
+        <p class="hero-description">Силовые, кардио и восстановление. Выберите занятие под свою цель.</p>
+        <a class="button button-primary" href="#catalog">Смотреть тренировки <span aria-hidden="true">↓</span></a>
+      </div>
+    </section>
+
+    <section class="catalog" id="catalog" aria-labelledby="catalog-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow"><span></span> Каталог занятий</p>
+          <h2 id="catalog-title">Тренировки</h2>
+        </div>
+        <button id="add-training" class="button button-primary" type="button" disabled>
+          <span aria-hidden="true">+</span> Добавить тренировку
+        </button>
+      </div>
+      <div class="toolbar">
+        <label class="search">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input id="search-training" type="search" aria-label="Поиск по названию" placeholder="Поиск по названию">
+        </label>
+        <span id="training-count" aria-live="polite"></span>
+      </div>
+      <p id="notice" class="notice" role="status" hidden></p>
+      <div id="catalog-state" class="catalog-state" role="status">Загрузка тренировок…</div>
+      <button id="retry-load" class="button button-secondary" type="button" hidden>Повторить загрузку</button>
+      <div id="training-grid" class="training-grid" aria-busy="true"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <span>FITNESS<span class="brand-dot">.</span></span>
+      <span>Gym-Fitness-Cloud</span>
+      <a href="#top">Наверх <span aria-hidden="true">↑</span></a>
+    </div>
+  </footer>
+
+  <dialog id="training-dialog" aria-labelledby="form-title">
+    <form id="training-form" novalidate>
+      <div class="dialog-heading">
+        <h2 id="form-title">Новая тренировка</h2>
+        <button class="icon-button" data-dismiss type="button" aria-label="Закрыть">×</button>
+      </div>
+      <label for="training-name">Название</label>
+      <input id="training-name" name="name" required aria-describedby="name-error" autofocus>
+      <small class="field-error" id="name-error" hidden></small>
+
+      <label for="training-duration">Продолжительность, мин</label>
+      <input id="training-duration" name="duration_minutes" type="number" min="1" max="2147483647" step="1" required aria-describedby="duration-error">
+      <small class="field-error" id="duration-error" hidden></small>
+
+      <label for="training-description">Описание</label>
+      <textarea id="training-description" name="description" rows="4" required aria-describedby="description-error"></textarea>
+      <small class="field-error" id="description-error" hidden></small>
+
+      <p id="form-status" class="notice" role="status" hidden></p>
+      <div class="dialog-actions">
+        <button class="button button-secondary" data-dismiss type="button">Отмена</button>
+        <button id="save-training" class="button button-primary" type="submit">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
+    <div class="dialog-heading">
+      <h2 id="delete-title">Удалить тренировку?</h2>
+      <button class="icon-button" data-dismiss type="button" aria-label="Закрыть">×</button>
+    </div>
+    <p id="delete-description"></p>
+    <p id="delete-status" class="notice" role="status" hidden></p>
+    <div class="dialog-actions">
+      <button class="button button-secondary" data-dismiss type="button" autofocus>Отмена</button>
+      <button id="confirm-delete" class="button button-danger" type="button">Удалить</button>
+    </div>
+  </dialog>
+
+  <template id="training-card">
+    <article class="training-card">
+      <div class="card-photo"><img src="/images/stretch.jpg" alt="" loading="lazy"></div>
+      <div class="card-content">
+        <span class="duration"></span>
+        <h3></h3>
+        <p></p>
+        <div class="card-actions">
+          <button class="button button-secondary edit-training" type="button">Редактировать</button>
+          <button class="button button-quiet delete-training" type="button">Удалить</button>
+        </div>
+      </div>
+    </article>
+  </template>
+</body>
+</html>
