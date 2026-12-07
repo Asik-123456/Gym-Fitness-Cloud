@@ -1,6 +1,6 @@
 # Gym-Fitness-Cloud
 
-Практические работы №5 и №6 по предмету «Облачные технологии». Вариант №13 — спортивный центр Fitness.
+Практические работы №5–7 по предмету «Облачные технологии». Вариант №13 — спортивный центр Fitness.
 
 ## Запуск
 
@@ -39,7 +39,10 @@ Invoke-RestMethod "$baseUrl/info"
 ## Файлы
 
 - `server.js` — сервер Express и подключение REST API.
-- `routes/trainings.js` — REST API, пул подключений PostgreSQL и обработка ошибок.
+- `routes/trainings.js` — REST API и валидация данных тренировок.
+- `db.js` — пул подключений PostgreSQL и классификация сбоев соединения.
+- `middleware/http.js` — журналирование запросов и единая обработка ошибок.
+- `.env.example` — шаблон локальных переменных окружения.
 - `sql/init.sql` — таблица PostgreSQL и три начальные записи. Повторный запуск сохраняет существующие записи.
 - `trainings.json` — данные о тренировках.
 - `package.json` — зависимости, версия Node.js и команда запуска.
@@ -51,24 +54,20 @@ Invoke-RestMethod "$baseUrl/info"
 
 ## Публикация на GitHub
 
-1. Войдите в GitHub и создайте пустой репозиторий `Gym-Fitness-Cloud`. Оставьте флажки создания README, .gitignore и лицензии снятыми.
-2. Выполните команды в папке проекта, заменив `YOUR-LOGIN` на свой логин. Если Git запросит имя и email для коммита, настройте `git config user.name` и `git config user.email` и повторите коммит.
+Проект использует репозиторий `Asik-123456/Gym-Fitness-Cloud`. Перед публикацией проверьте рабочую папку, ветку и адрес `origin`.
 
 ```powershell
-git init -b main
-git add -- .gitignore AGENTS.md README.md package.json package-lock.json render.yaml server.js trainings.json
-git status --short
-git commit -m "Complete practice 5"
-git remote add origin https://github.com/YOUR-LOGIN/Gym-Fitness-Cloud.git
-git push -u origin main
+git status --short --branch
+git remote get-url origin
+git diff --check
 ```
 
-3. Откройте репозиторий на GitHub и убедитесь, что файлы появились в ветке `main`.
+После проверки создайте коммит с файлами текущей работы и отправьте его командой `git push origin main`.
 
 ## Развёртывание на Render
 
-1. Войдите в Render, выберите **New → Blueprint** и подключите репозиторий из GitHub с веткой `main`.
-2. Подтвердите создание сервиса. Render возьмёт из `render.yaml` команды `npm ci` и `npm start`, бесплатный тариф и переменную `STUDENT_VARIANT=13`.
+1. Откройте существующий сервис **gym-fitness-cloud**, связанный с веткой `main`.
+2. Проверьте синхронизацию Blueprint. В `render.yaml` указаны команды `npm ci` и `npm start`, бесплатный тариф и переменная `STUDENT_VARIANT=13`.
 3. Дождитесь успешного развёртывания. В настройках сервиса **Environment** проверьте значение `STUDENT_VARIANT`.
 4. Скопируйте адрес сервиса и подставьте его в `$baseUrl` в командах из раздела «Проверка». Сверьте статусы, вариант и количество тренировок.
 
@@ -117,3 +116,46 @@ $response.Content
 ```
 
 Выполните GET по адресу из `Location`, чтобы проверить сохранение новой записи. Некорректные данные возвращают `400`, отсутствующий ID — `404`, недоступная база — `503`. При ошибке базы в **Logs** сервиса выводится краткое сообщение о типе сбоя без строки подключения и пароля.
+
+## Практическая работа №7
+
+- `GET /health` возвращает `200`, `status: "ok"` и UTC-время в поле `timestamp` в формате ISO. Render использует этот маршрут как проверку доступности веб-сервиса.
+- `GET /health/db` выполняет `SELECT 1`. Доступная база даёт `200` и `{"status":"ok","database":"connected"}`, недоступная — `503` и `{"status":"degraded","database":"unavailable"}`.
+- Неожиданные ошибки возвращают безопасное сообщение с `500`. При недоступности PostgreSQL API возвращает безопасное сообщение с `503`.
+- Журнал запросов содержит `timestamp`, `method`, `url`, `status` и `durationMs`. В `url` записывается только известный путь без query string. Тела запросов, заголовки и данные подключения исключены.
+
+### Локальная проверка в PowerShell
+
+Для POST используйте отдельную тестовую базу, инициализированную через `sql/init.sql`. Установите её `DATABASE_URL` через окружение или скопируйте `.env.example` в игнорируемый `.env`, задайте значение и запустите `node --env-file=.env server.js`. Во втором терминале выполните:
+
+```powershell
+$baseUrl = 'http://localhost:3000'
+curl.exe -i "$baseUrl/api/trainings"       # 200
+curl.exe -i "$baseUrl/api/trainings/1"     # 200
+curl.exe -i "$baseUrl/api/trainings/99999" # 404
+'{"name":"Test Pilates","duration_minutes":40,"description":"Local test"}' | curl.exe -i -H 'Content-Type: application/json' --data-binary '@-' "$baseUrl/api/trainings" # 201
+'{}' | curl.exe -i -H 'Content-Type: application/json' --data-binary '@-' "$baseUrl/api/trainings" # 400
+curl.exe -i "$baseUrl/health"              # 200
+curl.exe -i "$baseUrl/health/db"           # 200
+```
+
+Для локальной проверки сбоя откройте отдельный терминал и запустите второй экземпляр с отключённой настройкой БД.
+
+```powershell
+Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
+$env:PORT = '3001'
+npm.cmd start
+```
+
+Из другого терминала:
+
+```powershell
+curl.exe -i 'http://localhost:3001/health'    # 200
+curl.exe -i 'http://localhost:3001/health/db' # 503
+```
+
+### Публикация и скриншоты
+
+После подтверждения результатов проверки отправьте работу №7 в `main` существующего репозитория. В Render дождитесь синхронизации Blueprint и статуса **Live** для нового коммита. При необходимости запустите **Manual Deploy → Deploy latest commit**. Повторите GET-команды и отрицательный POST с `$baseUrl = 'https://gym-fitness-cloud.onrender.com'`. Успешный POST снимайте на локальной тестовой базе, чтобы сохранить четыре записи Neon. Для снимка журнала откройте **Logs** сервиса Render после выполнения запросов.
+
+Проверку облачного сбоя выполняйте вручную. Сохраните исходное значение `DATABASE_URL` в безопасном месте, временно уберите переменную в **Environment** и примените изменения. Выполните GET для `/health` и `/health/db` и снимите ответы `200` и `503`. Затем верните исходную переменную, примените изменения и повторите проверку. `/health/db` должен вернуть `200`, а `/api/trainings` — четыре записи. На скриншотах скрывайте значение переменной.
