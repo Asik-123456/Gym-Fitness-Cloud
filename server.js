@@ -1,5 +1,6 @@
 const express = require('express');
 const trainings = require('./trainings.json');
+const trainingsApi = require('./routes/trainings');
 
 const app = express();
 const port = Number(process.env.PORT ?? 3000);
@@ -41,6 +42,8 @@ app.get('/info', (req, res) => {
 app.get('/trainings', (req, res) => {
   res.json(trainings);
 });
+
+app.use('/api/trainings', trainingsApi);
 
 const server = app.listen(port, '0.0.0.0', () => {
   console.log(`Gym-Fitness-Cloud: http://localhost:${server.address().port}`);
