@@ -38,7 +38,7 @@ app.get('/info', (req, res) => {
   res.json({
     name: 'Gym-Fitness-Cloud',
     subject: 'Облачные технологии',
-    practice: 5,
+    practice: 8,
     variant: studentVariant,
     description: 'Спортивный центр Fitness',
   });

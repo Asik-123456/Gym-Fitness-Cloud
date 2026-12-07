@@ -1,6 +1,6 @@
 # Gym-Fitness-Cloud
 
-Практические работы №5–7 по предмету «Облачные технологии». Вариант №13 — спортивный центр Fitness.
+Практические работы №5–8 по предмету «Облачные технологии». Вариант №13 — спортивный центр Fitness.
 
 ## Запуск
 
@@ -19,7 +19,7 @@ npm.cmd start
 | Адрес | Ожидаемый результат |
 | --- | --- |
 | http://localhost:3000/ | Главная страница со ссылками на два других маршрута |
-| http://localhost:3000/info | JSON с информацией о центре, `"variant": 13` и `"practice": 5` |
+| http://localhost:3000/info | JSON с информацией о центре, `"variant": 13` и `"practice": 8` |
 | http://localhost:3000/trainings | JSON-массив из трёх тренировок — силовая, кардио и йога |
 
 Проверьте статусы и данные во втором окне PowerShell.
@@ -44,6 +44,7 @@ Invoke-RestMethod "$baseUrl/info"
 - `middleware/http.js` — журналирование запросов и единая обработка ошибок.
 - `.env.example` — шаблон локальных переменных окружения.
 - `sql/init.sql` — таблица PostgreSQL и три начальные записи. Повторный запуск сохраняет существующие записи.
+- `sql/practice-8-data.sql` — дополняет набор тренировок до пяти на базе с исходными данными.
 - `trainings.json` — данные о тренировках.
 - `package.json` — зависимости, версия Node.js и команда запуска.
 - `package-lock.json` — зафиксированные версии зависимостей для `npm ci`.
@@ -158,4 +159,52 @@ curl.exe -i 'http://localhost:3001/health/db' # 503
 
 После подтверждения результатов проверки отправьте работу №7 в `main` существующего репозитория. В Render дождитесь синхронизации Blueprint и статуса **Live** для нового коммита. При необходимости запустите **Manual Deploy → Deploy latest commit**. Повторите GET-команды и отрицательный POST с `$baseUrl = 'https://gym-fitness-cloud.onrender.com'`. Успешный POST снимайте на локальной тестовой базе, чтобы сохранить четыре записи Neon. Для снимка журнала откройте **Logs** сервиса Render после выполнения запросов.
 
-Проверку облачного сбоя выполняйте вручную. Сохраните исходное значение `DATABASE_URL` в безопасном месте, временно уберите переменную в **Environment** и примените изменения. Выполните GET для `/health` и `/health/db` и снимите ответы `200` и `503`. Затем верните исходную переменную, примените изменения и повторите проверку. `/health/db` должен вернуть `200`, а `/api/trainings` — четыре записи. На скриншотах скрывайте значение переменной.
+Проверку облачного сбоя выполняйте вручную. Сохраните исходное значение `DATABASE_URL` в безопасном месте, временно уберите переменную в **Environment** и примените изменения. Выполните GET для `/health` и `/health/db` и снимите ответы `200` и `503`. Затем верните исходную переменную, примените изменения и повторите проверку. `/health/db` должен вернуть `200`, а `/api/trainings` — исходное количество записей. На скриншотах скрывайте значение переменной.
+
+## Практическая работа №8
+
+### Архитектура
+
+- `server.js` запускает Express, обслуживает главную страницу и прежние маршруты, подключает REST API и проверки состояния.
+- `routes/trainings.js` проверяет ID и JSON, выполняет CRUD и формирует HTTP-ответы. `db.js` делает запросы к PostgreSQL через пул `pg` и читает `DATABASE_URL` из окружения.
+- `middleware/http.js` записывает безопасные журналы запросов и преобразует непредвиденные ошибки в `500`, сбои подключения — в `503`.
+- GitHub хранит код, Render запускает Node.js, Neon хранит тренировки. `/trainings` сохраняет статический список из `trainings.json`, а `/api/trainings` показывает данные PostgreSQL.
+
+### Данные и CRUD
+
+Для отдельной локальной базы выполните `sql/init.sql`, затем `sql/practice-8-data.sql`. Второй файл добавляет отсутствующие «Функциональную тренировку» и «Растяжку» (30 минут), не правит существующие строки и допускает повторный запуск. Используйте локальный `DATABASE_URL` при запуске тестового приложения.
+
+| Запрос | Успех |
+| --- | --- |
+| `GET /api/trainings` | `200`, список |
+| `GET /api/trainings/:id` | `200`, одна запись |
+| `POST /api/trainings` | `201`, созданная запись и `Location` |
+| `PUT /api/trainings/:id` | `200`, обновлённая запись |
+| `DELETE /api/trainings/:id` | `200`, JSON с ID удалённой записи |
+
+POST и PUT требуют все три поля. `name` и `description` должны быть непустыми строками, `duration_minutes` — положительным целым числом. Неверные данные или ID дают `400`, корректный ID отсутствующей записи — `404`.
+
+В PowerShell выполните полный цикл на локальной базе. ID автоматически берётся из ответа POST, чтобы PUT и DELETE затронули только временную запись.
+
+```powershell
+$base = 'http://localhost:3000'
+$api = "$base/api/trainings"
+curl.exe -i "$api"
+$post = '{"name":"Temporary training","duration_minutes":20,"description":"CRUD test"}'
+$created = Invoke-WebRequest -UseBasicParsing -Method Post -Uri $api -ContentType 'application/json' -Body $post
+if ($created.StatusCode -ne 201) { throw 'Expected HTTP 201' }
+$created.StatusCode
+$created.Content
+$location = [string]$created.Headers['Location']
+$location
+curl.exe -i "$base$location"
+$put = '{"name":"Temporary training updated","duration_minutes":25,"description":"CRUD test"}'
+$put | curl.exe -i -X PUT -H 'Content-Type: application/json' --data-binary '@-' "$base$location"
+'{}' | curl.exe -i -X PUT -H 'Content-Type: application/json' --data-binary '@-' "$base$location"
+curl.exe -i -X DELETE "$base$location"
+curl.exe -i "$base$location"
+curl.exe -i "$api"
+curl.exe -i "$base/info"
+curl.exe -i "$base/health"
+curl.exe -i "$base/health/db"
+```
