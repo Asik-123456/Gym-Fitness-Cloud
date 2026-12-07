@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: gym-fitness-cloud
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: STUDENT_VARIANT
+        value: "13"

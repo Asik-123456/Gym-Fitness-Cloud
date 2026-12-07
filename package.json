@@ -1,0 +1,15 @@
+{
+  "name": "gym-fitness-cloud",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Учебный проект спортивного центра для практической работы №5",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}
